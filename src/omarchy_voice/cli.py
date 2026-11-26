@@ -369,6 +369,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .security import child_env
+    os.environ.update(child_env())
     args = build_parser().parse_args(argv)
     cfg.ensure_dirs()
     env_warnings = cfg.load_env_file()

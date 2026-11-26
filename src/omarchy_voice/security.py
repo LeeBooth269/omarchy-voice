@@ -87,5 +87,22 @@ def redact_text(text):
 
 def child_env():
     import os
-    return {name:value for name,value in os.environ.items()
+    env = {name:value for name,value in os.environ.items()
             if not sensitive_name(name) and not _CREDENTIAL.fullmatch(value)}
+    sig = env.get("HYPRLAND_INSTANCE_SIGNATURE")
+    xdg_runtime = env.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    hypr_dir = os.path.join(xdg_runtime, "hypr")
+    if not sig or not os.path.exists(os.path.join(hypr_dir, sig, ".socket.sock")):
+        if os.path.isdir(hypr_dir):
+            candidates = []
+            for entry in os.listdir(hypr_dir):
+                sock = os.path.join(hypr_dir, entry, ".socket.sock")
+                if os.path.exists(sock):
+                    try:
+                        candidates.append((os.path.getmtime(sock), entry))
+                    except OSError:
+                        pass
+            if candidates:
+                candidates.sort(reverse=True)
+                env["HYPRLAND_INSTANCE_SIGNATURE"] = candidates[0][1]
+    return env
